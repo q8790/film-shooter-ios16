@@ -49,7 +49,7 @@ final class PhotoLibrary: ObservableObject {
         let files = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        @Published var list: [DevelopedPhoto] = []
+        var list: [DevelopedPhoto] = []
         for f in files where f.pathExtension == "json" {
             if let data = try? Data(contentsOf: f), let p = try? decoder.decode(DevelopedPhoto.self, from: data),
                fm.fileExists(atPath: url(p.fileName).path) {

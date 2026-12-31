@@ -62,7 +62,7 @@ final class Darkroom: ObservableObject {
     }
 
     var isBusy: Bool { !jobs.isEmpty }
-    @Published var pendingCount: Int { jobs.filter { if case .failed = $0.phase { return false } else { return true } }.count }
+    var pendingCount: Int { jobs.filter { if case .failed = $0.phase { return false } else { return true } }.count }
 
     private var expected: Double {
         recentDurations.suffix(4).reduce(0, +) / Double(max(1, min(4, recentDurations.count)))

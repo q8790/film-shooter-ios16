@@ -168,7 +168,7 @@ final class AppModel: ObservableObject {
     /// the others bake in the background (call again shortly).
     func filmPreviews(width: Int = 240) async -> [String: UIImage] {
         guard let frame = camera.frames.latestFrame() else { return [:] }
-        @Published var tables: [(String, FilmLUT)] = []
+        var tables: [(String, FilmLUT)] = []
         for film in FilmCatalog.films {
             var r = recipe
             r.selectFilm(film.id)

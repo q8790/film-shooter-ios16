@@ -114,8 +114,8 @@ final class CameraService: NSObject {
     private var switchGeneration = 0
     private var eventsInstalled = false
     private weak var activeDevice: AVCaptureDevice?
-    private var captureCoordinator: AVCaptureDevice.RotationCoordinator?
-    private var iconCoordinator: AVCaptureDevice.RotationCoordinator?
+    private var captureCoordinator: Any?
+    private var iconCoordinator: Any?
     private var captureAngleObservation: NSKeyValueObservation?
     private var iconAngleObservation: NSKeyValueObservation?
 
@@ -358,11 +358,16 @@ final class CameraService: NSObject {
 
     private func installCaptureCoordinator(for device: AVCaptureDevice) {
         captureAngleObservation?.invalidate()
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
-        captureCoordinator = coordinator
-        setCaptureAngle(coordinator.videoRotationAngleForHorizonLevelCapture)
-        captureAngleObservation = Self.observeCaptureAngle(of: coordinator) { [weak self] angle in
-            runOnMain { self?.setCaptureAngle(angle) }
+        if #available(iOS 17.0, *) {
+            let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+            captureCoordinator = coordinator
+            setCaptureAngle(coordinator.videoRotationAngleForHorizonLevelCapture)
+            captureAngleObservation = Self.observeCaptureAngle(of: coordinator) { [weak self] angle in
+                runOnMain { self?.setCaptureAngle(angle) }
+            }
+        } else {
+            captureCoordinator = nil
+            setCaptureAngle(90)
         }
     }
 
@@ -370,11 +375,16 @@ final class CameraService: NSObject {
     /// active, so their direction never depends on the front sensor mounting.
     private func installIconCoordinator(for device: AVCaptureDevice) {
         iconAngleObservation?.invalidate()
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
-        iconCoordinator = coordinator
-        setIconAngle(from: coordinator.videoRotationAngleForHorizonLevelCapture)
-        iconAngleObservation = Self.observeCaptureAngle(of: coordinator) { [weak self] angle in
-            runOnMain { self?.setIconAngle(from: angle) }
+        if #available(iOS 17.0, *) {
+            let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+            iconCoordinator = coordinator
+            setIconAngle(from: coordinator.videoRotationAngleForHorizonLevelCapture)
+            iconAngleObservation = Self.observeCaptureAngle(of: coordinator) { [weak self] angle in
+                runOnMain { self?.setIconAngle(from: angle) }
+            }
+        } else {
+            iconCoordinator = nil
+            setIconAngle(from: 90)
         }
     }
 
@@ -394,12 +404,15 @@ final class CameraService: NSObject {
     }
 
     nonisolated private static func observeCaptureAngle(
-        of coordinator: AVCaptureDevice.RotationCoordinator,
+        of coordinator: Any?,
         handler: @escaping @Sendable (CGFloat) -> Void
-    ) -> NSKeyValueObservation {
-        coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.new]) { observed, _ in
-            handler(observed.videoRotationAngleForHorizonLevelCapture)
+    ) -> NSKeyValueObservation? {
+        if #available(iOS 17.0, *), let c = coordinator as? AVCaptureDevice.RotationCoordinator {
+            return c.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.new]) { observed, _ in
+                handler(observed.videoRotationAngleForHorizonLevelCapture)
+            }
         }
+        return nil
     }
 
     private static func lensLabel(_ factor: CGFloat) -> String {
@@ -622,9 +635,14 @@ private final class CaptureController: @unchecked Sendable {
                 return
             }
             let settings = makeSettings(for: request)
-            if let connection = photoOutput.connection(with: .video),
-               connection.isVideoRotationAngleSupported(request.rotationAngle) {
-                connection.videoRotationAngle = request.rotationAngle
+            if let connection = photoOutput.connection(with: .video) {
+                if #available(iOS 17.0, *) {
+                    if connection.isVideoRotationAngleSupported(request.rotationAngle) {
+                        connection.videoRotationAngle = request.rotationAngle
+                    }
+                } else {
+                    connection.videoOrientation = .portrait
+                }
             }
             let id = settings.uniqueID
             let processor = PhotoCaptureProcessor(request: request, onShutter: onShutter) { [weak self] result in
@@ -686,7 +704,11 @@ private final class CaptureController: @unchecked Sendable {
     private func configureConnections(position: AVCaptureDevice.Position) {
         let mirrored = position == .front
         if let connection = videoOutput.connection(with: .video) {
-            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            if #available(iOS 17.0, *) {
+                if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            } else {
+                connection.videoOrientation = .portrait
+            }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = mirrored
@@ -723,14 +745,16 @@ private final class CaptureController: @unchecked Sendable {
         if photoOutput.isAppleProRAWSupported, photoOutput.isAppleProRAWEnabled != wantsRAW {
             photoOutput.isAppleProRAWEnabled = wantsRAW
         }
-        if photoOutput.isZeroShutterLagSupported, !photoOutput.isZeroShutterLagEnabled {
-            photoOutput.isZeroShutterLagEnabled = true
-        }
-        if photoOutput.isResponsiveCaptureSupported, !photoOutput.isResponsiveCaptureEnabled {
-            photoOutput.isResponsiveCaptureEnabled = true
-        }
-        if photoOutput.isFastCapturePrioritizationSupported, !photoOutput.isFastCapturePrioritizationEnabled {
-            photoOutput.isFastCapturePrioritizationEnabled = true
+        if #available(iOS 17.0, *) {
+            if photoOutput.isZeroShutterLagSupported, !photoOutput.isZeroShutterLagEnabled {
+                photoOutput.isZeroShutterLagEnabled = true
+            }
+            if photoOutput.isResponsiveCaptureSupported, !photoOutput.isResponsiveCaptureEnabled {
+                photoOutput.isResponsiveCaptureEnabled = true
+            }
+            if photoOutput.isFastCapturePrioritizationSupported, !photoOutput.isFastCapturePrioritizationEnabled {
+                photoOutput.isFastCapturePrioritizationEnabled = true
+            }
         }
         if photoOutput.isContentAwareDistortionCorrectionSupported, !photoOutput.isContentAwareDistortionCorrectionEnabled {
             photoOutput.isContentAwareDistortionCorrectionEnabled = true

@@ -48,7 +48,8 @@ struct CrossfadeImage: View {
         let layer = Layer(id: counter, image: new)
         withAnimation(.easeOut(duration: duration)) {
             layers.append(layer)
-        } completion: {
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
             // The new picture is opaque now: drop what is underneath.
             layers.removeAll { $0.id < layer.id }
         }

@@ -38,8 +38,7 @@ struct GalleryView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 PhotoDetailView(startID: id, currentID: $currentID)
-                    .navigationTransition(.zoom(sourceID: currentID ?? id, in: namespace))
-            }
+                        }
         }
         .overlay { BannerOverlay(topPadding: 8) }
         .confirmationDialog("删除这张照片？", isPresented: Binding(
@@ -93,7 +92,6 @@ struct GalleryView: View {
                 Text(count == 0 ? "还没有照片" : "共 \(count) 张")
                     .font(AppFont.ui(12))
                     .foregroundStyle(Theme.secondary)
-                    .contentTransition(.numericText(value: Double(count)))
             }
             Spacer()
             Button {
@@ -163,15 +161,10 @@ struct GalleryView: View {
             Circle()
                 .fill(Theme.lcd)
                 .frame(width: 6, height: 6)
-                .phaseAnimator([0.3, 1.0]) { content, phase in
-                    content.opacity(phase)
-                } animation: { _ in
-                    .easeInOut(duration: 0.8)
-                }
+                        .opacity(0.7)
             Text("暗房 · 正在冲洗 \(model.darkroom.pendingCount) 张")
                 .font(AppFont.ui(13, .medium))
                 .foregroundStyle(Theme.secondary)
-                .contentTransition(.numericText(value: Double(model.darkroom.pendingCount)))
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -186,7 +179,6 @@ struct GalleryView: View {
             ContactCell(photo: photo)
         }
         .buttonStyle(.pressable(scale: 0.97))
-        .matchedTransitionSource(id: photo.id, in: namespace)
         .contextMenu {
             ShareLink(item: model.library.fileURL(for: photo)) {
                 Label("分享", systemImage: "square.and.arrow.up")
@@ -399,7 +391,7 @@ struct FilmStripArt: View {
                 context.stroke(frame, with: .color(Theme.accent.opacity(0.18)), lineWidth: 0.6)
             }
             context.draw(Text("FILMSHOOTER  135").font(.system(size: 6, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Theme.accent.opacity(0.55)),
+                            .foregroundColor(Theme.accent.opacity(0.55)),
                          at: CGPoint(x: size.width * 0.28, y: rail / 2 + 0.5))
         }
     }

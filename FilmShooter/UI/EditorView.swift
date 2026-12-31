@@ -326,11 +326,7 @@ struct DevelopingLoader: View {
                     Circle()
                         .fill(Theme.lcd)
                         .frame(width: 6, height: 6)
-                        .phaseAnimator([0.3, 1.0]) { content, phase in
-                            content.opacity(phase)
-                        } animation: { _ in
-                            .easeInOut(duration: 0.7)
-                        }
+                        .opacity(0.7)
                     Text("显影中…")
                         .font(AppFont.ui(13, .medium))
                         .foregroundStyle(Theme.text.opacity(0.85))

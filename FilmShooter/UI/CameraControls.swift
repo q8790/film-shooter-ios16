@@ -178,7 +178,6 @@ struct FrameCounter: View {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
             Text(String(format: "%02ld", n))
                 .lcdText(20)
-                .contentTransition(.numericText(value: Double(n)))
             Text("/\(total)")
                 .lcdText(11, color: Theme.lcd.opacity(0.5), glow: false)
         }
@@ -332,18 +331,12 @@ struct GalleryButton: View {
             .overlay(alignment: .topTrailing) {
                 badge(count: darkroom.pendingCount, failed: hasFailed)
             }
-            .phaseAnimator([1.0, 1.1, 1.0], trigger: darkroom.completedCount) { content, scale in
-                content.scaleEffect(scale)
-            } animation: { _ in
-                .spring(response: 0.26, dampingFraction: 0.6)
-            }
             .animation(.easeInOut(duration: 0.45), value: active?.id)
             .animation(.easeInOut(duration: 0.45), value: last?.thumbName)
             .uprightWithDevice()
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressable)
-        .matchedTransitionSource(id: "gallery", in: namespace)
         .contextMenu {
             Button(action: action) {
                 Label("打开底片册", systemImage: "photo.on.rectangle")
@@ -371,7 +364,6 @@ struct GalleryButton: View {
                 Text("\(count)")
                     .font(AppFont.mono(10, .bold))
                     .foregroundStyle(Theme.background)
-                    .contentTransition(.numericText(value: Double(count)))
                     .padding(.horizontal, 5)
                     .frame(minWidth: 18, minHeight: 18)
                     .background(Capsule().fill(Theme.accent))

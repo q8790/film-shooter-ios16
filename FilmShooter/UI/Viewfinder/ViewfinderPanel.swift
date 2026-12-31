@@ -226,7 +226,7 @@ struct ViewfinderPanel: View {
     }
 
     private var magnifyGesture: some Gesture {
-        MagnifyGesture()
+        MagnificationGesture()
             .onChanged { value in
                 let camera = model.camera
                 if !pinching {
@@ -234,7 +234,7 @@ struct ViewfinderPanel: View {
                     pinchSeen = true
                     camera.beginPinch()
                 }
-                camera.updatePinch(scale: value.magnification)
+                camera.updatePinch(scale: value)
             }
             .onEnded { _ in
                 pinching = false
@@ -516,7 +516,6 @@ struct LensControl: View {
                     .font(AppFont.mono(15, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.accent)
-                    .contentTransition(.numericText(value: Double(zoom)))
                     .animation(.spring(response: 0.2, dampingFraction: 0.9), value: readout)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
@@ -569,7 +568,6 @@ struct LensControl: View {
             .font(AppFont.ui(selected ? 13 : 11, .semibold))
             .monospacedDigit()
             .foregroundStyle(selected ? Theme.accent : Theme.text.opacity(0.92))
-            .contentTransition(.numericText(value: Double(selected ? zoom : lens.displayFactor)))
             .animation(.spring(response: 0.2, dampingFraction: 0.9), value: label)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -673,7 +671,7 @@ struct ZoomDial: View {
                 context.stroke(p, with: .color(Color.white.opacity(0.9)), lineWidth: 1.5)
                 context.draw(Text(labels[i])
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Color.white.opacity(0.9)),
+                                .foregroundColor(Color.white.opacity(0.9)),
                              at: CGPoint(x: x, y: size.height * 0.3))
             }
             var needle = Path()
@@ -713,12 +711,7 @@ struct ViewfinderLCD: View {
                         Circle()
                             .fill(Theme.lcd)
                             .frame(width: 5, height: 5)
-                            .phaseAnimator([0.25, 1.0]) { content, phase in
-                                content.opacity(phase)
-                            } animation: { _ in
-                                .easeInOut(duration: 0.55)
-                            }
-                    }
+                            .opacity(0.6)                    }
                     if showsEV {
                         Text(String(format: "EV %+.1f", bias))
                             .lcdText(11)

@@ -68,7 +68,6 @@ struct SettingsView: View {
                                 Text("当前拍到第 \(String(model.frameNumber)) 张")
                                     .font(AppFont.ui(12))
                                     .foregroundStyle(Theme.secondary)
-                                    .contentTransition(.numericText(value: Double(model.frameNumber)))
                             }
                             Spacer()
                             PillSegmented(options: [24, 36], selection: $settings.rollLength,

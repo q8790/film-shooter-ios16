@@ -72,11 +72,6 @@ struct CameraScreen: View {
         .overlay { aspectOverlay }
         .overlay { BannerOverlay(topPadding: 52) }
         .overlay { PermissionGate(dismissed: $permissionDismissed) }
-        .onCameraCaptureEvent(isEnabled: captureEventsEnabled) { event in
-            if event.phase == .ended {
-                Task { await model.shoot() }
-            }
-        }
         .sheet(isPresented: $showPrint) {
             PrintSettingsSheet()
                 .environmentObject(model)
@@ -91,7 +86,6 @@ struct CameraScreen: View {
         }
         .fullScreenCover(item: $galleryRequest) { request in
             GalleryView(initialPhotoID: request.initialPhotoID)
-                .navigationTransition(.zoom(sourceID: "gallery", in: namespace))
                 .environmentObject(model)
         }
         .fullScreenCover(item: $editor) { editor in

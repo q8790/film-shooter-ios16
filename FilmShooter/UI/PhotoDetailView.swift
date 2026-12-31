@@ -114,7 +114,6 @@ struct PhotoDetailView: View {
             Text("\(index) / \(photos.count)")
                 .font(AppFont.mono(12, .medium))
                 .foregroundStyle(Theme.text.opacity(0.85))
-                .contentTransition(.numericText(value: Double(index)))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(Capsule().fill(Color.black.opacity(0.45)))
@@ -340,9 +339,9 @@ struct PhotoPage: View {
     }
 
     private func magnifyGesture(container: CGSize, fitted: CGSize) -> some Gesture {
-        MagnifyGesture()
+        MagnificationGesture()
             .onChanged { value in
-                scale = LayoutMath.clamp(baseScale * value.magnification, 0.85, 5)
+                scale = LayoutMath.clamp(baseScale * value, 0.85, 5)
                 setZoomed(scale > 1.01)
             }
             .onEnded { _ in
