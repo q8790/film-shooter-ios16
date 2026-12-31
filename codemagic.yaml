@@ -1,0 +1,72 @@
+workflows:
+  film-shooter-ios16:
+    name: FilmShooter iOS 16 (TrollStore unsigned IPA)
+    max_build_duration: 90
+    environment:
+      xcode: latest
+      vars:
+        IOS_MIN: "16.0"
+    scripts:
+      - name: Metal toolchain
+        script: |
+          set -ex
+          xcrun -sdk iphoneos metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Install XcodeGen
+        script: |
+          set -ex
+          command -v xcodegen || brew install xcodegen
+          xcodegen --version
+      - name: Build engine resources (iOS 16 Metal)
+        script: |
+          set -ex
+          cd "$CM_BUILD_DIR"
+          IOS_MIN=16.0 bash scripts/build_engine_resources.sh
+      - name: Generate Xcode project
+        script: |
+          set -ex
+          cd "$CM_BUILD_DIR"
+          xcodegen generate
+          # xcodegen can overwrite Info.plist at info.path; restore tracked one
+          git checkout -- FilmShooter/Info.plist
+          grep -q NSCameraUsageDescription FilmShooter/Info.plist
+      - name: Build unsigned IPA (arm64, iOS 16)
+        script: |
+          set -ex
+          cd "$CM_BUILD_DIR"
+          mkdir -p build/logs
+          xcodebuild \
+            -project FilmShooter.xcodeproj \
+            -scheme FilmShooter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build/logs/xcodebuild.log
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/logs/xcodebuild.log
+          APP="$CM_BUILD_DIR/build/DerivedData/Build/Products/Release-iphoneos/FilmShooter.app"
+          test -d "$APP"
+          /usr/bin/python3 - "$APP/Info.plist" "$CM_BUILD_DIR/FilmShooter/Info.plist" <<'PY'
+          import plistlib, sys
+          out, src = sys.argv[1], sys.argv[2]
+          with open(out, 'rb') as f: built = plistlib.load(f)
+          with open(src, 'rb') as f: custom = plistlib.load(f)
+          skip = {'CFBundleExecutable','CFBundleIdentifier','CFBundleName','CFBundlePackageType',
+                  'CFBundleInfoDictionaryVersion','CFBundleSupportedPlatforms','CFBundleVersion',
+                  'CFBundleShortVersionString','MinimumOSVersion','UIDeviceFamily',
+                  'UIRequiredDeviceCapabilities'}
+          for k, v in custom.items():
+              if k not in skip: built[k] = v
+          with open(out, 'wb') as f: plistlib.dump(built, f)
+          print('Info.plist keys:', len(built))
+          PY
+          cd "$CM_BUILD_DIR/build/DerivedData/Build/Products/Release-iphoneos"
+          rm -rf Payload
+          mkdir Payload
+          cp -R FilmShooter.app Payload/
+          zip -qry FilmShooter-iOS16-unsigned.ipa Payload
+          cp FilmShooter-iOS16-unsigned.ipa "$CM_BUILD_DIR/FilmShooter-iOS16-unsigned.ipa"
+    artifacts:
+      - FilmShooter-iOS16-unsigned.ipa
